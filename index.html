@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>اركن هنا</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f1ea;color:#1c2b2a}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+header{padding:10px 14px;background:#0f5c4d;color:#fff;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:19px;margin:0}
+header span{font-size:12px;opacity:.85}
+.note{background:#fff3cd;color:#664d03;font-size:12.5px;padding:7px 14px;line-height:1.5}
+#map{flex:1;min-height:200px;direction:ltr}
+.bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ddd}
+button{font:inherit;font-size:15px;border:0;border-radius:12px;padding:12px 8px;flex:1;color:#fff;font-weight:600}
+.ok{background:#1f8a4c}.no{background:#c0392b}.loc{background:#34495e}
+.sheet{padding:10px 12px;background:#fff;border-top:1px solid #ddd;font-size:14px;display:none}
+.sheet.show{display:block}
+.sheet .row{display:flex;gap:8px;margin-top:8px}
+.sheet .cancel{background:#999}
+.cnt{font-size:12px;color:#555;padding:4px 14px;background:#fff}
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px #0006}
+.pin.ok{background:#1f8a4c}.pin.no{background:#c0392b}
+.me{width:16px;height:16px;border-radius:50%;background:#2d7ff9;border:3px solid #fff;box-shadow:0 0 0 2px #2d7ff966}
+.leaflet-popup-content{direction:rtl;text-align:right;font-family:inherit}
+.pop button{padding:6px 10px;font-size:13px;margin-top:6px;background:#777;flex:none}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>🅿️ اركن هنا</h1><span>نسخة تجريبية</span></header>
+<div class="note">⚠️ البيانات دي من تبليغات المستخدمين، مش رسمية ومش مضمونة. اتأكد دايمًا من اللافتات في الشارع. الدبابيس بتتحفظ على جهازك بس.</div>
+<div id="map"></div>
+<div class="cnt" id="cnt"></div>
+<div class="sheet" id="sheet"><div id="sheetTxt"></div><div class="row"><button class="ok" id="sOk">الركن مسموح ✅</button><button class="no" id="sNo">الركن ممنوع ⛔</button><button class="cancel" id="sCancel">إلغاء</button></div></div>
+<div class="bar"><button class="loc" id="btnLoc">📍 موقعي</button><button class="ok" id="btnAdd">+ ضيف مكان</button></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var KEY='arkon.pins.v1';
+var pins=[];try{pins=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(pins))}catch(e){}}
+var map=L.map('map',{zoomControl:false}).setView([30.0444,31.2357],13);
+L.control.zoom({position:'topleft'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+var layer=L.layerGroup().addTo(map),me=null,mePos=null,pending=null,adding=false;
+function icon(t){return L.divIcon({className:'',html:'<div class="pin '+t+'"></div>',iconSize:[26,26],iconAnchor:[6,26],popupAnchor:[8,-24]})}
+function dist(a,b){var R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r;var x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function render(){
+ layer.clearLayers();
+ pins.forEach(function(p){
+  var d=new Date(p.t).toLocaleDateString('ar-EG');
+  var h='<b>'+(p.type==='ok'?'الركن مسموح (حسب مستخدم)':'الركن ممنوع (حسب مستخدم)')+'</b><br><small>'+d+'</small><br><div class="pop"><button data-id="'+p.id+'">احذف</button></div>';
+  L.marker([p.lat,p.lng],{icon:icon(p.type)}).bindPopup(h).addTo(layer);
+ });
+ var c=document.getElementById('cnt');
+ if(!pins.length){c.textContent='مفيش دبابيس لسه. دوس «ضيف مكان» وابدأ.';return}
+ if(mePos){var near=pins.filter(function(p){return dist(mePos,[p.lat,p.lng])<=500});
+  var ok=near.filter(function(p){return p.type==='ok'}).length;
+  c.textContent='حواليك (٥٠٠ متر): '+ok+' مسموح، '+(near.length-ok)+' ممنوع';}
+ else c.textContent='عدد الدبابيس: '+pins.length;
+}
+map.on('popupopen',function(e){var b=e.popup.getElement().querySelector('button[data-id]');if(b)b.onclick=function(){pins=pins.filter(function(p){return String(p.id)!==b.dataset.id});save();map.closePopup();render()}});
+function locate(){
+ var c=document.getElementById('cnt');c.textContent='بحدد موقعك...';
+ if(!navigator.geolocation){c.textContent='المتصفح مش بيدعم تحديد الموقع';return}
+ navigator.geolocation.getCurrentPosition(function(pos){
+  mePos=[pos.coords.latitude,pos.coords.longitude];
+  if(me)me.setLatLng(mePos);else me=L.marker(mePos,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16]}),interactive:false}).addTo(map);
+  map.setView(mePos,17);render();
+ },function(){c.textContent='مقدرتش أحدد موقعك. اسمح للمتصفح بالموقع من الإعدادات، أو حرّك الخريطة واضغط عليها.'},{enableHighAccuracy:true,timeout:15000});
+}
+function sheet(show,txt){var s=document.getElementById('sheet');s.classList.toggle('show',show);if(txt)document.getElementById('sheetTxt').textContent=txt}
+function startAdd(){adding=true;sheet(true,'دوس على الخريطة في مكان الركنة'+(mePos?'، أو استخدم موقعك الحالي:':':'));
+ document.getElementById('sOk').style.display='none';document.getElementById('sNo').style.display='none'}
+function choose(latlng){pending=latlng;document.getElementById('sOk').style.display='';document.getElementById('sNo').style.display='';sheet(true,'الركن هنا:')}
+function done(){pending=null;adding=false;sheet(false)}
+map.on('click',function(e){if(adding)choose([e.latlng.lat,e.latlng.lng])});
+function add(t){if(!pending)return;pins.push({id:Date.now(),lat:pending[0],lng:pending[1],type:t,t:Date.now()});save();map.setView(pending,Math.max(map.getZoom(),17));done();render()}
+document.getElementById('btnLoc').onclick=locate;
+document.getElementById('btnAdd').onclick=function(){if(mePos&&!adding){startAdd();choose(mePos);document.getElementById('sheetTxt').textContent='الركن هنا (موقعك الحالي)، أو دوس مكان تاني على الخريطة:'}else startAdd()};
+document.getElementById('sOk').onclick=function(){add('ok')};
+document.getElementById('sNo').onclick=function(){add('no')};
+document.getElementById('sCancel').onclick=done;
+render();locate();
+</script>
+</body>
+</html>
