@@ -27,17 +27,31 @@ button{font:inherit;font-size:15px;border:0;border-radius:12px;padding:12px 8px;
 .me{width:16px;height:16px;border-radius:50%;background:#2d7ff9;border:3px solid #fff;box-shadow:0 0 0 2px #2d7ff966}
 .leaflet-popup-content{direction:rtl;text-align:right;font-family:inherit}
 .pop button{padding:6px 10px;font-size:13px;margin-top:6px;background:#777;flex:none}
+.help{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:2000;padding:16px}
+.help.show{display:flex}
+.hbox{background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%;max-height:90%;overflow:auto;line-height:1.7;font-size:15px}
+.hbox h2{margin:0 0 8px;font-size:18px;color:#0f5c4d}
+.hbox ol{padding-right:20px;margin:6px 0}
+.hbox .small{font-size:13px;color:#664d03;background:#fff3cd;border-radius:8px;padding:8px;margin-top:10px}
+.hbox button{margin-top:12px;width:100%;background:#0f5c4d}
+.hq{background:#ffffff33;border:0;color:#fff;border-radius:50%;width:30px;height:30px;padding:0;flex:none;font-size:16px}
 </style>
 </head>
 <body>
 <div id="app">
-<header><h1>🅿️ اركن هنا</h1><span>نسخة تجريبية</span></header>
+<header><h1>🅿️ اركن هنا</h1><span>نسخة تجريبية</span><button class="hq" id="btnHelp" aria-label="طريقة الاستخدام">؟</button></header>
 <div class="note">⚠️ البيانات دي من تبليغات المستخدمين، مش رسمية ومش مضمونة. اتأكد دايمًا من اللافتات في الشارع. الدبابيس بتتحفظ على جهازك بس.</div>
 <div id="map"></div>
 <div class="cnt" id="cnt"></div>
 <div class="sheet" id="sheet"><div id="sheetTxt"></div><div class="row"><button class="ok" id="sOk">الركن مسموح ✅</button><button class="no" id="sNo">الركن ممنوع ⛔</button><button class="cancel" id="sCancel">إلغاء</button></div></div>
 <div class="bar"><button class="loc" id="btnLoc">📍 موقعي</button><button class="ok" id="btnAdd">+ ضيف مكان</button></div>
 </div>
+<div class="help" id="help"><div class="hbox"><h2>إزاي تستخدم «اركن هنا»</h2>
+<ol><li>دوس <b>«موقعي»</b> واسمح للمتصفح بتحديد الموقع، وهتشوف مكانك على الخريطة.</li>
+<li>دوس <b>«+ ضيف مكان»</b>، وبعدين دوس على الخريطة في مكان الركنة (أو استخدم موقعك).</li>
+<li>اختار <b>«الركن مسموح»</b> أو <b>«الركن ممنوع»</b>، والدبوس هيظهر على الخريطة. دوس على أي دبوس تشوفه أو تحذفه.</li></ol>
+<div class="small">⚠️ الدبابيس بتتحفظ على موبايلك إنت بس، ومش بتتبعت لأي حد. والبيانات من تبليغات المستخدمين، مش رسمية ومش مضمونة. اتأكد دايمًا من اللافتات في الشارع.</div>
+<button id="hClose">تمام، فهمت</button></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var KEY='arkon.pins.v1';
@@ -85,6 +99,10 @@ document.getElementById('btnAdd').onclick=function(){if(mePos&&!adding){startAdd
 document.getElementById('sOk').onclick=function(){add('ok')};
 document.getElementById('sNo').onclick=function(){add('no')};
 document.getElementById('sCancel').onclick=done;
+var hp=document.getElementById('help');
+document.getElementById('btnHelp').onclick=function(){hp.classList.add('show')};
+document.getElementById('hClose').onclick=function(){hp.classList.remove('show');try{localStorage.setItem('arkon.seen.v1','1')}catch(e){}};
+try{if(!localStorage.getItem('arkon.seen.v1'))hp.classList.add('show')}catch(e){}
 render();locate();
 </script>
 </body>
